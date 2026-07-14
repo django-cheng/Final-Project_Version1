@@ -1,0 +1,146 @@
+{
+  "version": "1.0",
+  "description": "室內設計平面圖判讀規約知識庫。外部化牆/柱/門/窗/空間的表現方式，驅動 PNG 規則式 CV 與 DXF 圖層解析，並經 /api/knowledge 提供前端凡例。",
+  "provenance": [
+    {
+      "source": "AIA CAD Layer Guidelines / National CAD Standard (NCS)",
+      "url": "https://facilities.duke.edu/sites/default/files/AIA%20CAD%20Layer%20Guidelines.pdf",
+      "note": "建築圖層命名：A-WALL 牆、A-DOOR 門、A-GLAZ 窗(玻璃)、A-COLS 柱；A-WALL-FULL 為全高牆。"
+    },
+    {
+      "source": "National CAD Standard — Layer Name Format",
+      "url": "https://www.nationalcadstandard.org/ncs5/pdfs/ncs5_clg_lnf.pdf",
+      "note": "圖層名格式 D-MMMM-SSSS：學科碼(A=建築)＋主群組(WALL/DOOR/GLAZ/COLS)。"
+    },
+    {
+      "source": "Archtoolbox — Architectural Floor Plan Symbols and Hatches",
+      "url": "https://www.archtoolbox.com/architectural-floor-plan-symbols/",
+      "note": "牆=實心粗線(承重最粗)、門=開啟弧、窗=牆內平行細線、柱=實心塊。"
+    },
+    {
+      "source": "BigRentz — Floor Plan Symbols, Abbreviations, and Meanings",
+      "url": "https://www.bigrentz.com/blog/floor-plan-symbols",
+      "note": "門的單弧(單門)/雙弧(雙門)/滑門符號；窗以細線斷口表示。"
+    },
+    {
+      "source": "searchome 設計家 — 看懂平面圖",
+      "url": "https://www.searchome.net/article.aspx?id=78994",
+      "note": "平面圖類型、比例尺換算(1/50、1/100)、檢視項目：走道動線/採光/樑柱位置/衛浴數量。"
+    },
+    {
+      "source": "100 室內設計 — 平面圖符號與格局",
+      "url": "https://www.100.com.tw/article/2582",
+      "note": "平面圖符號(大門1/4圓弧、牆實心、柱方格、窗細框、櫃體X、屏風斜線、冰箱虛線X、燈具⊕)；格局評估：方正均衡、畸零少、忌長形/斜角/多邊。"
+    },
+    {
+      "source": "里揚設計 — 立面圖 elevation",
+      "url": "https://www.lwhdesign.com/tips/236-elevation",
+      "note": "立面圖=四向(東/南/西/北)橫切面，呈現高度規格；須詳細標註門板、檯面寬深、櫃體高度與分層。"
+    }
+  ],
+  "dxf_layers": {
+    "wall": {
+      "keywords": ["A-WALL", "WALL", "WALLS", "牆", "墙", "隔間"],
+      "desc": "牆體。AIA/NCS 圖層 A-WALL；承重牆線最粗。"
+    },
+    "column": {
+      "keywords": ["A-COLS", "COLUMN", "COLS", "COL", "柱", "梁柱", "結構柱"],
+      "desc": "梁柱結構。AIA/NCS 圖層 A-COLS；平面多以實心方/圓塊表示。"
+    },
+    "door": {
+      "keywords": ["A-DOOR", "DOOR", "門", "门"],
+      "desc": "門。AIA/NCS 圖層 A-DOOR；平面以開啟弧(swing)＋門扇線表示。"
+    },
+    "window": {
+      "keywords": ["A-GLAZ", "A-WIND", "WINDOW", "WINDOWS", "WIN", "GLAZ", "窗"],
+      "desc": "窗/玻璃。AIA/NCS 圖層 A-GLAZ；平面以牆內平行細線表示，寬度=開口線長。"
+    }
+  },
+  "room_keywords": [
+    { "type": "衛浴", "keywords": ["衛浴", "衛", "盥洗"] },
+    { "type": "廁所", "keywords": ["廁", "洗手間", "化妝室", "WC", "TOILET", "RESTROOM", "LAVATORY"] },
+    { "type": "浴室", "keywords": ["浴室", "浴", "淋浴", "BATH", "BATHROOM", "SHOWER"] },
+    { "type": "廚房", "keywords": ["廚", "KITCHEN"] },
+    { "type": "餐廳", "keywords": ["餐", "DINING"] },
+    { "type": "客廳", "keywords": ["客", "廳", "起居", "LIVING", "LOUNGE"] },
+    { "type": "書房", "keywords": ["書房", "書", "STUDY", "OFFICE", "工作室"] },
+    { "type": "玄關", "keywords": ["玄關", "玄", "門廳", "ENTRY", "FOYER"] },
+    { "type": "陽台", "keywords": ["陽台", "陽", "露台", "BALCONY", "TERRACE"] },
+    { "type": "臥室", "keywords": ["臥", "房", "寢", "BED", "BEDROOM", "ROOM"] }
+  ],
+  "room_types_order": ["客廳", "餐廳", "臥室", "廚房", "衛浴", "浴室", "廁所", "書房", "玄關", "陽台", "未定義"],
+  "room_type_flags": {
+    "客廳": { "has_water": false, "has_gas": false },
+    "餐廳": { "has_water": false, "has_gas": false },
+    "臥室": { "has_water": false, "has_gas": false },
+    "廚房": { "has_water": true, "has_gas": true },
+    "衛浴": { "has_water": true, "has_gas": false },
+    "浴室": { "has_water": true, "has_gas": false },
+    "廁所": { "has_water": true, "has_gas": false },
+    "書房": { "has_water": false, "has_gas": false },
+    "玄關": { "has_water": false, "has_gas": false },
+    "陽台": { "has_water": false, "has_gas": false },
+    "未定義": { "has_water": false, "has_gas": false }
+  },
+  "png_params": {
+    "wall_min_thickness_px": 8,
+    "column_dist_threshold_px": 13,
+    "opening_max_span_px": 160,
+    "opening_min_span_px": 40,
+    "min_room_area_px": 4000
+  },
+  "png_symbols_desc": {
+    "wall": "牆=厚實筆劃：以開運算(核>牆厚)萃取牆體，細線符號被濾除。",
+    "column": "柱=實心厚塊：距離變換>門檻者為柱芯，柱寬≈2×柱芯最大距離值。",
+    "window": "窗=開口內平行細線(≥2 條)：開口內細線密度高者判為窗。",
+    "door": "門=開口鄰域房間側的開啟弧線：開口旁有弧線者判為門。",
+    "passage": "通道=無門窗符號的純開口。"
+  },
+  "junctions": {
+    "L": { "arms": 2, "desc": "L 字角：兩道牆正交相接（空間轉角）。" },
+    "T": { "arms": 3, "desc": "T 字接：三道牆相接（隔間牆併入另一道牆）。" },
+    "+": { "arms": 4, "desc": "十字接：四道牆交會。" }
+  },
+  "plan_symbols_ref": [
+    { "item": "大門", "symbol": "1/4 圓弧（開啟軌跡）＋箭頭", "kind": "door" },
+    { "item": "牆體", "symbol": "黑色實心線條（承重最粗）", "kind": "wall" },
+    { "item": "柱", "symbol": "實心方格", "kind": "column" },
+    { "item": "窗", "symbol": "白色細框（牆內平行線）", "kind": "window" },
+    { "item": "櫃體", "symbol": "細框格子內畫 X", "kind": "cabinet" },
+    { "item": "屏風", "symbol": "一排斜線", "kind": "screen" },
+    { "item": "冰箱", "symbol": "虛線 X 標記", "kind": "appliance" },
+    { "item": "燈具", "symbol": "⊕ 符號（桌燈／立燈）", "kind": "lighting" }
+  ],
+  "scale_bars": {
+    "common": [50, 60, 100, 200],
+    "note": "圖紙尺寸(cm)×比例尺＝實際尺寸；50 坪以內常用 1:50。"
+  },
+  "plan_types": ["原始隔間圖", "平面配置圖", "水電弱電圖", "給水排水圖", "櫃體配置圖", "天花板平面圖"],
+  "dimension_standards": {
+    "corridor_min_cm": 60,
+    "corridor_comfort_cm": 90,
+    "wheelchair_turn_cm": 150,
+    "door_main_cm": 90,
+    "door_room_cm": 80,
+    "door_bath_cm": 70,
+    "door_min_cm": 70,
+    "note": "走道單人淨寬 ≥60cm、主動線／輪椅通行 ≥90cm、輪椅迴轉 ≥150cm；門寬：大門~90、室內~80、浴廁~70cm。"
+  },
+  "elevation_standards": {
+    "directions": ["東", "南", "西", "北"],
+    "ceiling_clear_cm": 240,
+    "door_height_cm": 210,
+    "counter_height_cm": 85,
+    "upper_cabinet_bottom_cm": 150,
+    "baseboard_cm": 10,
+    "switch_height_cm": 120,
+    "outlet_height_cm": 30,
+    "note": "每空間至少繪東/南/西/北四向立面；立面須標註門板、檯面(85-90)、吊櫃底(~150)、櫃體高度與內部分層。"
+  },
+  "layout_quality": {
+    "rectangularity_good": 0.85,
+    "aspect_long": 2.2,
+    "note": "方正度＝空間面積/外接矩形面積，<0.85 視為畸零（可整合為收納）；長寬比 ≥2.2 視為長形（注意動線與採光）。"
+  },
+  "default_wall_thickness_cm": 12.0
+}

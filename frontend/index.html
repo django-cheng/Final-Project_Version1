@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 室內設計系統｜圖面解析與需求檢核</title>
+<style>
+:root{
+  --base:#7DB9DE; --base-dark:#4E8AB0; --ink:#1F3A4D; --bg:#F0F6FB;
+  --panel:#FFFFFF; --line:#CFE4F2; --muted:#6B8699; --wall:#2A4356;
+  --water:#4E8AB0; --gas:#D99A4E; --ok:#4C9E77; --bad:#C96F6F; --sel:#F2C94C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:var(--panel);border-bottom:3px solid var(--base);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
+.brand{display:flex;align-items:baseline;gap:10px}
+.logo{width:14px;height:14px;background:var(--base);border-radius:3px;align-self:center}
+h1{font-size:19px}
+.sub{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:4px 12px;border-radius:14px;font-size:13px;background:var(--line);color:var(--ink)}
+.badge.warn{background:#FBEEDC;color:#9A6B24;border:1px solid var(--gas)}
+.badge.ok{background:#E2F2E9;color:var(--ok);border:1px solid var(--ok)}
+main{flex:1;display:grid;grid-template-columns:280px 1fr 320px;gap:10px;padding:10px;min-height:0}
+aside{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:14px;margin-bottom:8px;padding-left:8px;border-left:4px solid var(--base)}
+.hint{font-size:12px;color:var(--muted);margin:4px 0}
+.btn{background:var(--base);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;width:100%;margin-top:8px}
+.btn:hover{background:var(--base-dark)}
+.btn.ghost{background:var(--panel);color:var(--base-dark);border:1px solid var(--base)}
+.upload-btn{display:block;text-align:center;background:var(--base);color:#fff;border-radius:8px;padding:10px;font-size:13px;cursor:pointer}
+.upload-btn:hover{background:var(--base-dark)}
+.center{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
+.toolbar{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+.toolbar .group{display:flex;align-items:center;gap:8px}
+.toolbar label{display:flex;align-items:center;gap:3px;cursor:pointer;color:var(--muted)}
+.toolbar input[type=checkbox]{accent-color:var(--base)}
+.zbtn{width:30px;height:30px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;font-size:15px;color:var(--ink)}
+.zbtn:hover{border-color:var(--base)}
+#canvasWrap{position:relative;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:0}
+#cv{width:100%;height:100%;display:block;cursor:grab}
+#cv.cal{cursor:crosshair}
+.calbox{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--base);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(31,58,77,.15)}
+.calbox input{width:80px;border:1px solid var(--line);border-radius:6px;padding:5px}
+.calbox button{background:var(--base);color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+#emptyMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;pointer-events:none}
+form .field{margin-bottom:8px}
+form .field label{font-size:12px;color:var(--ink);display:block;margin-bottom:3px}
+form .field input{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px}
+form .field input:focus{outline:2px solid var(--base)}
+.room-row{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.room-row:hover{background:var(--bg)}
+.room-row.selected{outline:2px solid var(--sel)}
+.chip{width:14px;height:14px;border-radius:4px;flex:0 0 auto;border:1px solid rgba(31,58,77,.2)}
+.room-info{flex:1;min-width:0}
+.room-name{font-size:13px;font-weight:bold}
+.room-dims{font-size:11px;color:var(--muted)}
+.room-row select{border:1px solid var(--line);border-radius:6px;padding:4px;font-size:12px;background:var(--panel)}
+.tag{font-size:10px;border-radius:4px;padding:2px 5px;color:#fff}
+.tag.water{background:var(--water)}
+.tag.gas{background:var(--gas)}
+.tag.confirm{background:var(--ok)}
+.tag.pending{background:var(--muted)}
+#checkList{list-style:none}
+#checkList li{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px;align-items:flex-start}
+#checkList .dot{width:10px;height:10px;border-radius:50%;margin-top:3px;flex:0 0 auto}
+#checkList .dot.ok{background:var(--ok)}
+#checkList .dot.bad{background:var(--bad)}
+#checkList .note{color:var(--muted);display:block}
+#gateMsg{margin-top:8px;font-size:12px;border-radius:8px}
+#gateMsg.err{background:#F9E9E9;border:1px solid var(--bad);color:#8F3B3B;padding:10px}
+#gateMsg.good{background:#E2F2E9;border:1px solid var(--ok);color:#2C6E4E;padding:10px}
+#gateMsg ul{margin:6px 0 0 16px}
+.toolbar input[type=number]{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px}
+#gridInfo,#wallInfo{color:var(--muted);font-size:11px}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+.legend-sw{width:16px;height:12px;border-radius:3px;flex:0 0 auto;border:1px solid rgba(31,58,77,.15)}
+.legend-line{width:18px;border-top:3px solid;flex:0 0 auto}
+.legend h3{font-size:12px;color:var(--muted);margin:10px 0 3px;font-weight:bold}
+.legend .desc{font-size:11px;color:var(--muted)}
+.legend .src{font-size:10px;color:var(--muted);display:block;margin-top:2px;line-height:1.5}
+.legend .src a{color:var(--base-dark);text-decoration:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips .c{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink)}
+#advList{list-style:none}
+#advList li{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px;align-items:flex-start}
+#advList .dot{width:10px;height:10px;border-radius:50%;margin-top:3px;flex:0 0 auto}
+#advList .dot.good{background:var(--ok)}
+#advList .dot.warn{background:var(--gas)}
+#advList .dot.info{background:var(--base)}
+#advList .note{color:var(--muted);display:block;margin-top:1px}
+.qtag{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:4px}
+.qtag.sq{background:#E2F2E9;color:var(--ok)}
+.qtag.odd{background:#FBEEDC;color:#9A6B24}
+.qtag.long{background:#EAF0F6;color:var(--base-dark)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"></span><h1>AI 室內設計系統</h1><span class="sub">圖面解析・需求建立・可行性檢核</span></div>
+  <span id="statusBadge" class="badge">尚未上傳圖面</span>
+</header>
+<main>
+  <aside>
+    <section class="card">
+      <h2>1｜上傳平面圖</h2>
+      <p class="hint">支援 PNG（點陣掃描圖）與 DXF（CAD 向量圖）</p>
+      <label class="upload-btn">選擇 PNG / DXF 檔案<input id="fileInput" type="file" accept=".png,.dxf" hidden></label>
+      <div id="fileName" class="hint"></div>
+    </section>
+    <section class="card" id="defCard" style="display:none">
+      <h2>2｜必要定義（必填）</h2>
+      <p class="hint">六項皆為進入正式設計的前置條件</p>
+      <form id="defForm" onsubmit="return false"></form>
+      <button id="saveDefs" class="btn">儲存必要定義</button>
+    </section>
+    <section class="card legend" id="legendCard">
+      <h2>圖例｜判讀規約</h2>
+      <p class="hint">系統依知識庫（CAD 圖層規約＋記號啟發式）判讀牆・柱・門・窗</p>
+      <div id="legendBody"><p class="hint">載入中…</p></div>
+    </section>
+  </aside>
+  <section class="center">
+    <div class="toolbar">
+      <div class="group" id="layerBox">
+        <b style="font-size:12px">圖層</b>
+        <label><input type="checkbox" data-layer="rooms" checked>空間</label>
+        <label><input type="checkbox" data-layer="walls" checked>牆</label>
+        <label><input type="checkbox" data-layer="columns" checked>柱</label>
+        <label><input type="checkbox" data-layer="doors" checked>門</label>
+        <label><input type="checkbox" data-layer="windows" checked>窗</label>
+        <label><input type="checkbox" data-layer="dims" checked>轉角/尺寸</label>
+        <label><input type="checkbox" data-layer="labels" checked>尺寸標註</label>
+      </div>
+      <div class="group" id="gridBox">
+        <b style="font-size:12px">格線</b>
+        <label><input type="checkbox" id="gridOn">顯示</label>
+        <input type="number" id="gridCm" value="50" min="1" step="10" style="width:56px">cm
+        <span id="gridInfo"></span>
+      </div>
+      <div class="group">
+        <button class="zbtn" id="zin" title="放大">＋</button>
+        <button class="zbtn" id="zout" title="縮小">－</button>
+        <button class="zbtn" id="zfit" title="適合視窗" style="width:auto;padding:0 8px;font-size:12px">適合視窗</button>
+      </div>
+      <div class="group">
+        <button class="btn ghost" id="autoScaleBtn" style="width:auto;margin:0;padding:6px 10px;display:none">OCR 比例</button>
+        <button class="btn ghost" id="calBtn" style="width:auto;margin:0;padding:6px 10px;display:none">比例校正</button>
+      </div>
+      <span id="scaleInfo" class="hint"></span>
+      <span id="wallInfo"></span>
+      <span class="hint" id="toolHint">滾輪縮放・拖曳平移</span>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="cv"></canvas>
+      <div id="emptyMsg">請先上傳 PNG 或 DXF 平面圖，系統將自動辨識牆、柱、門、窗與空間</div>
+      <div id="calBox" class="calbox" style="display:none">
+        兩點實際距離 <input id="calCm" type="number" min="1" placeholder="例：90"> cm
+        <button id="calGo">套用比例</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <section class="card">
+      <h2>3｜空間辨識與需求確認</h2>
+      <p class="hint">系統初判房型（低信心），請逐間確認；衛浴與廚房為管線約束區</p>
+      <div id="roomList"><p class="hint">尚無資料</p></div>
+    </section>
+    <section class="card">
+      <h2>4｜可行性檢核</h2>
+      <ul id="checkList"><li class="hint">尚無資料</li></ul>
+      <button id="enterDesign" class="btn">進入正式設計</button>
+      <div id="gateMsg"></div>
+    </section>
+    <section class="card">
+      <h2>5｜格局評估與專業建議</h2>
+      <p class="hint">依傳統製圖 knowhow：採光／樑柱／方正／動線／立面</p>
+      <ul id="advList"><li class="hint">尚無資料</li></ul>
+    </section>
+  </aside>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const state = {
+  project: null, img: null, knowledge: null,
+  view: { s: 1, tx: 0, ty: 0 },
+  layers: { rooms: true, walls: true, columns: true, doors: true, windows: true, dims: true, labels: true },
+  grid: { on: false, cm: 50 },
+  calMode: false, calPts: [],
+  selected: null,
+  drag: null
+};
+const TINT = {
+  "客廳": "rgba(125,185,222,0.28)", "餐廳": "rgba(125,185,222,0.20)", "臥室": "rgba(125,185,222,0.16)",
+  "廚房": "rgba(217,154,78,0.26)", "衛浴": "rgba(78,138,176,0.34)", "浴室": "rgba(78,138,176,0.30)",
+  "廁所": "rgba(78,138,176,0.24)", "書房": "rgba(140,170,150,0.18)", "玄關": "rgba(190,175,140,0.18)",
+  "陽台": "rgba(160,200,180,0.16)", "未定義": "rgba(107,134,153,0.15)"
+};
+const CHIP = {
+  "客廳": "#7DB9DE", "餐廳": "#A9CCE6", "臥室": "#B9D9EE", "廚房": "#D99A4E", "衛浴": "#4E8AB0",
+  "浴室": "#5E96B8", "廁所": "#6FA0BE", "書房": "#9CB39E", "玄關": "#C9B98E", "陽台": "#A9D2BE",
+  "未定義": "#9AAFBE"
+};
+/* 房型文字以較淡色呈現（要件4）：已確認較實、系統初判較淡 */
+const ROOM_TEXT = { confirmed: "#5E7E92", guess: "#9DB4C4" };
+const JUNC_COLOR = { "L": "#4E8AB0", "T": "#D99A4E", "+": "#C96F6F" };
+
+/* ---------- 座標轉換（DXF 為 y 向上，需翻轉） ---------- */
+function worldBounds() {
+  const p = state.project;
+  if (!p) return [0, 0, 100, 100];
+  if (p.source_type === "png") return [0, 0, p.canvas.width, p.canvas.height];
+  return p.bounds; // [minx, miny, maxx, maxy]
+}
+function flipY(wy) {
+  const p = state.project;
+  if (!p || p.source_type === "png") return wy;
+  const b = p.bounds; return b[1] + b[3] - wy;
+}
+const W2SX = wx => state.view.tx + state.view.s * wx;
+const W2SY = wy => state.view.ty + state.view.s * flipY(wy);
+function S2W(mx, my) {
+  const wx = (mx - state.view.tx) / state.view.s;
+  const wy = (my - state.view.ty) / state.view.s;
+  return [wx, flipY(wy)];
+}
+/* 每個世界單位對應的 cm：PNG=校正比例(cm/px)，DXF=單位換算(cm/unit)；未確立回 null */
+function cmPerWorldUnit() {
+  const p = state.project;
+  if (!p) return null;
+  return p.source_type === "png" ? (p.scale_cm_per_px || null) : (p.unit_to_cm || null);
+}
+/* 底稿格線（要件5）：可自訂間隔(cm)，於世界座標系繪製，隨縮放平移自然貼合 */
+function drawGrid() {
+  const p = state.project;
+  if (!p || !state.grid.on) return;
+  const cmpu = cmPerWorldUnit();
+  const stepW = cmpu ? state.grid.cm / cmpu : state.grid.cm;   // 未校正時以像素為格
+  const b = worldBounds();
+  if (!(stepW > 0) || (b[2] - b[0]) / stepW > 4000) return;    // 過密則不繪
+  ctx.save();
+  ctx.strokeStyle = "rgba(125,185,222,0.40)"; ctx.lineWidth = 1;
+  const eps = stepW * 1e-3;
+  for (let x = b[0]; x <= b[2] + eps; x += stepW) {
+    ctx.beginPath(); ctx.moveTo(W2SX(x), W2SY(b[1])); ctx.lineTo(W2SX(x), W2SY(b[3])); ctx.stroke();
+  }
+  for (let y = b[1]; y <= b[3] + eps; y += stepW) {
+    ctx.beginPath(); ctx.moveTo(W2SX(b[0]), W2SY(y)); ctx.lineTo(W2SX(b[2]), W2SY(y)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- 渲染 ---------- */
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function fitView() {
+  const b = worldBounds();
+  const r = cv.parentElement.getBoundingClientRect();
+  const w = b[2] - b[0], h = b[3] - b[1];
+  const s = Math.min(r.width / w, r.height / h) * 0.92;
+  state.view.s = s;
+  state.view.tx = (r.width - s * w) / 2 - s * b[0];
+  state.view.ty = (r.height - s * h) / 2 - s * (state.project && state.project.source_type === "dxf" ? b[1] : b[1]);
+  draw();
+}
+function poly(points, close) {
+  ctx.beginPath();
+  points.forEach((pt, i) => {
+    const x = W2SX(pt[0]), y = W2SY(pt[1]);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  });
+  if (close) ctx.closePath();
+}
+function label(text, wx, wy, color, size) {
+  ctx.font = (size || 12) + "px 'Microsoft JhengHei','Noto Sans TC',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = color || "#1F3A4D";
+  ctx.fillText(text, W2SX(wx), W2SY(wy));
+}
+function dimLabel(text, wx, wy, color, size, align) {
+  /* 尺寸數字標註：白色描邊避免壓在圖面上難以閱讀 */
+  ctx.font = (size || 11) + "px 'Microsoft JhengHei','Noto Sans TC',sans-serif";
+  ctx.textAlign = align || "center"; ctx.textBaseline = "middle";
+  const x = W2SX(wx), y = W2SY(wy);
+  ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(255,255,255,0.88)";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color || "#2A4356"; ctx.fillText(text, x, y);
+}
+function roomCaption(r) {
+  if (r.real) return r.real.w_cm + "×" + r.real.h_cm + " cm｜" + r.real.area_m2 + " m²";
+  return "尺寸未校正";
+}
+function draw() {
+  const r = cv.parentElement.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  const p = state.project;
+  if (!p) return;
+  const L = state.layers, v = state.view;
+
+  if (p.source_type === "png" && state.img)
+    ctx.drawImage(state.img, v.tx, v.ty, state.img.width * v.s, state.img.height * v.s);
+
+  drawGrid();
+
+  if (L.rooms) for (const rm of p.rooms) {
+    poly(rm.polygon, true);
+    ctx.fillStyle = TINT[rm.type] || TINT["未定義"]; ctx.fill();
+    if (state.selected === rm.id) { ctx.strokeStyle = "#F2C94C"; ctx.lineWidth = 3; ctx.stroke(); }
+  }
+  if (L.walls) {
+    if (p.source_type === "png")
+      for (const w of p.walls) { poly(w, true); ctx.fillStyle = "rgba(42,67,86,0.85)"; ctx.fill(); }
+    else {
+      ctx.strokeStyle = "#2A4356"; ctx.lineWidth = Math.max(2, 12 * v.s); ctx.lineCap = "square";
+      for (const seg of p.walls) { poly(seg, false); ctx.stroke(); }
+    }
+  }
+  /* 牆段長度標註：數字顯示於該段牆旁（水平→上方、垂直→朝圖面中央側）。
+     中點若壓在交牆焦點上，改標最長淨空段的中點。 */
+  if (L.walls && L.labels) for (const ws of (p.wall_segments || [])) {
+    if (ws.len_cm == null || ws.len_cm < 30 || ws.len * v.s < 28) continue;
+    const vert = ws.orientation === "v";
+    const thickW = p.source_type === "png" ? (ws.thick_px || 16)
+                 : (p.wall_thickness_cm || 12) / (p.unit_to_cm || 1);
+    const off = thickW / 2 + 11 / v.s;
+    let lx, ly, align = "center";
+    if (ws.orientation === "d") {          // 斜牆：沿法線偏移
+      const dx = ws.p2[0] - ws.p1[0], dy = ws.p2[1] - ws.p1[1], dl = Math.hypot(dx, dy) || 1;
+      lx = (ws.p1[0] + ws.p2[0]) / 2 - dy / dl * off;
+      ly = (ws.p1[1] + ws.p2[1]) / 2 + dx / dl * off;
+    } else {
+      const a = vert ? Math.min(ws.p1[1], ws.p2[1]) : Math.min(ws.p1[0], ws.p2[0]);
+      const b = vert ? Math.max(ws.p1[1], ws.p2[1]) : Math.max(ws.p1[0], ws.p2[0]);
+      const fixed = vert ? ws.p1[0] : ws.p1[1];
+      const jcuts = [];                    // 落在此牆段上的轉角焦點（避開端點附近）
+      for (const j of (p.junctions || [])) {
+        const along = vert ? j.point[1] : j.point[0], perp = vert ? j.point[0] : j.point[1];
+        if (Math.abs(perp - fixed) <= thickW && along > a + thickW && along < b - thickW) jcuts.push(along);
+      }
+      let mid = (a + b) / 2;
+      if (jcuts.some(c => Math.abs(c - mid) <= thickW * 1.8)) {
+        const cuts = [a].concat(jcuts.sort((x, y) => x - y), [b]);
+        let bi = 0;
+        for (let i = 0; i + 1 < cuts.length; i++)
+          if (cuts[i + 1] - cuts[i] > cuts[bi + 1] - cuts[bi]) bi = i;
+        mid = (cuts[bi] + cuts[bi + 1]) / 2;
+      }
+      if (vert) {
+        const wb = worldBounds();
+        const flip = fixed > (wb[0] + wb[2]) / 2;              // 靠右的牆 → 數字標左側
+        lx = fixed + (flip ? -off : off); ly = mid; align = flip ? "right" : "left";
+      } else {
+        lx = mid;
+        ly = fixed + (p.source_type === "dxf" ? off : -off);   // 畫面上方
+      }
+    }
+    dimLabel(Math.round(ws.len_cm) + "cm", lx, ly, "#2A4356", 11, align);
+  }
+  if (L.columns) for (const c of p.columns) {
+    const b = c.bbox;
+    ctx.fillStyle = "#1F3A4D";
+    ctx.fillRect(W2SX(b[0]), W2SY(p.source_type === "dxf" ? b[1] + b[3] : b[1]), b[2] * v.s, b[3] * v.s);
+    if (L.labels && c.width_cm) {   // 柱寬標註（要件3）
+      ctx.fillStyle = "#EAF2F8"; ctx.font = "9px 'Microsoft JhengHei',sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(Math.round(c.width_cm) + "cm", W2SX(b[0] + b[2] / 2), W2SY(b[1] + b[3] / 2));
+    }
+  }
+  if (L.doors) for (const d of p.doors) {
+    ctx.strokeStyle = "#C96F6F"; ctx.lineWidth = 2.5;
+    if (p.source_type === "png") {
+      const b = d.bbox;
+      ctx.strokeRect(W2SX(b[0]), W2SY(b[1]), b[2] * v.s, b[3] * v.s);
+      if (L.labels) dimLabel(d.id + (d.real ? " " + d.real.width_cm + "cm" : ""), b[0] + b[2] / 2, b[1] - 12 / v.s, "#C96F6F", 11);
+    } else {
+      ctx.beginPath();
+      const n = 20, a0 = d.start_angle * Math.PI / 180;
+      let a1 = d.end_angle * Math.PI / 180; if (a1 <= a0) a1 += 2 * Math.PI;
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + (a1 - a0) * i / n;
+        const x = W2SX(d.center[0] + d.radius * Math.cos(a));
+        const y = W2SY(d.center[1] + d.radius * Math.sin(a));
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+      if (L.labels) {   // 門寬標註：標在門扇弧內側，避免壓在牆上
+        let ae = d.end_angle; if (ae <= d.start_angle) ae += 360;
+        const am = (d.start_angle + ae) / 2 * Math.PI / 180;
+        dimLabel(d.id + " " + d.width_cm + "cm",
+                 d.center[0] + d.radius * 0.6 * Math.cos(am),
+                 d.center[1] + d.radius * 0.6 * Math.sin(am), "#C96F6F", 11);
+      }
+    }
+  }
+  if (L.windows) for (const w of p.windows) {
+    ctx.strokeStyle = "#4E8AB0"; ctx.lineWidth = 3;
+    if (p.source_type === "png") {
+      const b = w.bbox;
+      ctx.strokeRect(W2SX(b[0]), W2SY(b[1]), b[2] * v.s, b[3] * v.s);
+      if (L.labels) dimLabel(w.id + (w.real ? " " + w.real.width_cm + "cm" : ""), b[0] + b[2] / 2, b[1] - 12 / v.s, "#4E8AB0", 11);
+    } else {
+      poly(w.line, false); ctx.stroke();
+      const mx = (w.line[0][0] + w.line[1][0]) / 2, my = (w.line[0][1] + w.line[1][1]) / 2;
+      if (L.labels) {   // 窗寬標註：往圖面中央側偏移，避免壓在窗線上
+        const wb = worldBounds();
+        const dx = w.line[1][0] - w.line[0][0], dy = w.line[1][1] - w.line[0][1];
+        const dl = Math.hypot(dx, dy) || 1;
+        let nx = -dy / dl, ny = dx / dl;
+        if (nx * ((wb[0] + wb[2]) / 2 - mx) + ny * ((wb[1] + wb[3]) / 2 - my) < 0) { nx = -nx; ny = -ny; }
+        dimLabel(w.id + " " + w.width_cm + "cm", mx + nx * 16 / v.s, my + ny * 16 / v.s, "#4E8AB0", 11);
+      }
+    }
+  }
+  if ((p.passages || []).length && L.doors) for (const g of p.passages) {
+    const b = g.bbox;
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = "#6B8699"; ctx.lineWidth = 2;
+    ctx.strokeRect(W2SX(b[0]), W2SY(b[1]), b[2] * v.s, b[3] * v.s);
+    ctx.setLineDash([]);
+  }
+  if (L.dims) {
+    // 尺寸鏈（要件2）：沿空間邊界標註 point→point 距離（cm）
+    for (const rm of p.rooms) for (const d of (rm.dimensions || [])) {
+      if (d.len_cm == null || d.len_cm < 25) continue;
+      ctx.strokeStyle = "rgba(31,58,77,0.30)"; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      poly([d.p1, d.p2], false); ctx.stroke(); ctx.setLineDash([]);
+      label(Math.round(d.len_cm) + "", (d.p1[0] + d.p2[0]) / 2, (d.p1[1] + d.p2[1]) / 2, "#2A4356", 10);
+    }
+    // 牆體轉角焦點（要件2）：L 字／T 字／＋ 字
+    for (const j of (p.junctions || [])) {
+      const x = W2SX(j.point[0]), y = W2SY(j.point[1]);
+      ctx.fillStyle = JUNC_COLOR[j.kind] || "#C96F6F";
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 2 * Math.PI); ctx.fill();
+      ctx.font = "bold 11px 'Microsoft JhengHei',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(j.kind, x, y - 9);
+    }
+  }
+  if (L.rooms) for (const rm of p.rooms) {
+    const c = rm.centroid;
+    label(rm.type + (rm.type_confirmed ? " ✓" : "？"), c[0], c[1],
+          rm.type_confirmed ? ROOM_TEXT.confirmed : ROOM_TEXT.guess, 14);
+    if (L.labels) label(roomCaption(rm), c[0], c[1] + (p.source_type === "dxf" ? -20 : 20), "#48708C", 11);
+    const tags = [];
+    if (rm.has_water) tags.push("水");
+    if (rm.has_gas) tags.push("瓦斯");
+    if (tags.length && L.labels) label("管線約束：" + tags.join("・"), c[0], c[1] + (p.source_type === "dxf" ? -38 : 38), "#B4762E", 11);
+    const qt = (rm.quality && rm.quality.tags.filter(t => t !== "方正")) || [];
+    if (qt.length && L.labels) label("⚠ " + qt.join("・"), c[0], c[1] + (p.source_type === "dxf" ? -56 : 56), "#9A6B24", 10);
+  }
+  // 校正點
+  state.calPts.forEach((pt, i) => {
+    const x = W2SX(pt[0]), y = W2SY(pt[1]);
+    ctx.strokeStyle = "#C96F6F"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); ctx.stroke();
+  });
+  if (state.calPts.length === 2) {
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = "#C96F6F";
+    ctx.beginPath();
+    ctx.moveTo(W2SX(state.calPts[0][0]), W2SY(state.calPts[0][1]));
+    ctx.lineTo(W2SX(state.calPts[1][0]), W2SY(state.calPts[1][1]));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+/* ---------- 面板 ---------- */
+function renderStatus() {
+  const p = state.project, el = $("statusBadge");
+  if (!p) { el.textContent = "尚未上傳圖面"; el.className = "badge"; return; }
+  el.textContent = "狀態：" + p.status;
+  el.className = "badge " + (p.status === "待補必要定義" ? "warn" : "ok");
+}
+function renderRooms() {
+  const p = state.project, box = $("roomList");
+  box.innerHTML = "";
+  for (const rm of p.rooms) {
+    const row = document.createElement("div");
+    row.className = "room-row" + (state.selected === rm.id ? " selected" : "");
+    const tags = [];
+    if (rm.has_water) tags.push('<span class="tag water">水</span>');
+    if (rm.has_gas) tags.push('<span class="tag gas">瓦斯</span>');
+    tags.push(rm.type_confirmed ? '<span class="tag confirm">已確認</span>' : '<span class="tag pending">待確認</span>');
+    const q = rm.quality;   // 格局品質（方正/畸零/長形，傳統 knowhow）
+    if (q) {
+      tags.push(q.tags.includes("畸零")
+        ? '<span class="qtag odd">畸零 ' + Math.round(q.rectangularity * 100) + '%</span>'
+        : '<span class="qtag sq">方正 ' + Math.round(q.rectangularity * 100) + '%</span>');
+      if (q.tags.includes("長形")) tags.push('<span class="qtag long">長形 ' + q.aspect_ratio + '</span>');
+    }
+    let cap = roomCaption(rm);
+    if (state.grid.on && rm.real && cmPerWorldUnit()) {   // 以自訂格子計算空間大小（要件5）
+      const cells = rm.real.area_m2 / Math.pow(state.grid.cm / 100, 2);
+      cap += "｜約 " + cells.toFixed(1) + " 格";
+    }
+    row.innerHTML =
+      '<span class="chip" style="background:' + (CHIP[rm.type] || CHIP["未定義"]) + '"></span>' +
+      '<div class="room-info"><div class="room-name">' + rm.id + "｜" + rm.type + '</div>' +
+      '<div class="room-dims">' + cap + '</div><div>' + tags.join(" ") + '</div></div>';
+    const sel = document.createElement("select");
+    for (const t of p.room_types) {
+      const o = document.createElement("option");
+      o.value = t; o.textContent = t; o.selected = t === rm.type;
+      sel.appendChild(o);
+    }
+    sel.onchange = async e => {
+      e.stopPropagation();
+      await api("/api/projects/" + p.id + "/rooms/" + rm.id + "/type", { type: sel.value });
+    };
+    sel.onclick = e => e.stopPropagation();
+    row.appendChild(sel);
+    row.onclick = () => { state.selected = rm.id; renderRooms(); draw(); };
+    box.appendChild(row);
+  }
+}
+function renderChecks() {
+  const p = state.project, ul = $("checkList");
+  ul.innerHTML = "";
+  for (const c of p.checks) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="dot ' + (c.ok ? "ok" : "bad") + '"></span>' +
+      "<div><b>" + c.label + "</b><span class='note'>" + c.note + "</span></div>";
+    ul.appendChild(li);
+  }
+}
+function renderDefs() {
+  const p = state.project, form = $("defForm");
+  $("defCard").style.display = "block";
+  if (form.childElementCount === 0) {
+    for (const k in p.definition_fields) {
+      const d = document.createElement("div");
+      d.className = "field";
+      d.innerHTML = "<label>" + p.definition_fields[k] + "</label>";
+      const inp = document.createElement("input");
+      inp.id = "def_" + k; inp.placeholder = "必填";
+      d.appendChild(inp); form.appendChild(d);
+    }
+  }
+  for (const k in p.definitions)
+    if (document.activeElement !== $("def_" + k)) $("def_" + k).value = p.definitions[k] || "";
+}
+function updateGridInfo() {
+  const el = $("gridInfo"); if (!el) return;
+  if (!state.grid.on) { el.textContent = ""; return; }
+  const cm = state.grid.cm, m2 = (cm / 100) * (cm / 100);
+  el.textContent = "1 格 " + cm + "×" + cm + "cm＝" + m2.toFixed(2) + "m²" +
+    (cmPerWorldUnit() ? "" : "（未校正：以像素為格）");
+}
+function updateWallInfo() {
+  const p = state.project, el = $("wallInfo"); if (!el) return;
+  if (!p) { el.textContent = ""; return; }
+  el.textContent = p.source_type === "dxf"
+    ? "牆(中心線) 既定厚 " + p.wall_thickness_cm + "cm"
+    : (p.wall_thickness_cm ? "牆厚≈" + p.wall_thickness_cm + "cm" : "牆厚：待校正");
+}
+/* 判讀規約凡例（要件1）：由 /api/knowledge 動態產生 */
+function renderKnowledge() {
+  const k = state.knowledge, box = $("legendBody"); if (!k) return;
+  const col = { wall: "#2A4356", column: "#1F3A4D", door: "#C96F6F", window: "#4E8AB0" };
+  const nm = { wall: "牆", column: "柱", door: "門", window: "窗" };
+  let h = "<h3>圖面元素</h3>";
+  for (const kind of ["wall", "column", "door", "window"]) {
+    const code = k.dxf_layers[kind].keywords.filter(x => x.indexOf("-") > -1)[0] || "";
+    h += '<div class="legend-row"><span class="legend-sw" style="background:' + col[kind] + '"></span>' +
+      '<span><b>' + nm[kind] + '</b>　<span class="desc">' + code + '</span></span></div>' +
+      '<div class="desc" style="padding:0 0 4px 24px">' + (k.png_symbols_desc[kind] || k.dxf_layers[kind].desc) + '</div>';
+  }
+  h += "<h3>牆體轉角</h3>";
+  for (const kk of ["L", "T", "+"])
+    h += '<div class="legend-row"><span style="color:' + JUNC_COLOR[kk] +
+      ';font-weight:bold;width:16px;text-align:center">' + kk + '</span><span class="desc">' + k.junctions[kk].desc + '</span></div>';
+  h += '<h3>空間房型</h3><div class="chips">';
+  for (const t of k.room_types_order) if (t !== "未定義")
+    h += '<span class="c"><span class="legend-sw" style="width:12px;height:12px;background:' +
+      (CHIP[t] || CHIP["未定義"]) + '"></span>' + t + '</span>';
+  h += '</div>';
+  if (k.plan_symbols_ref) {
+    h += "<h3>傳統平面符號</h3>";
+    for (const s of k.plan_symbols_ref)
+      h += '<div class="legend-row"><span style="width:14px;flex:0 0 auto"></span><span><b>' +
+        s.item + '</b>　<span class="desc">' + s.symbol + '</span></span></div>';
+  }
+  if (k.elevation_standards) {
+    const e = k.elevation_standards;
+    h += '<h3>立面標準（cm）</h3><div class="desc">四向：' + (e.directions || []).join("/") +
+      '｜門高 ' + e.door_height_cm + '・檯面 ' + e.counter_height_cm +
+      '・吊櫃底 ' + e.upper_cabinet_bottom_cm + '・天花淨高 ' + e.ceiling_clear_cm + '</div>';
+  }
+  if (k.dimension_standards) {
+    const s = k.dimension_standards;
+    h += '<h3>動線標準（cm）</h3><div class="desc">走道 ≥' + s.corridor_min_cm +
+      '（輪椅 ≥' + s.corridor_comfort_cm + '）｜門：大門 ' + s.door_main_cm +
+      '・室內 ' + s.door_room_cm + '・浴廁 ' + s.door_bath_cm + '</div>';
+  }
+  h += '<h3>規約來源</h3>';
+  for (const s of k.provenance) h += '<span class="src">・<a href="' + s.url + '" target="_blank">' + s.source + '</a></span>';
+  box.innerHTML = h;
+}
+/* 專業建議（要件：傳統 knowhow）：採光/樑柱/方正/動線/立面 */
+function renderAdvisories() {
+  const p = state.project, ul = $("advList"); if (!ul) return;
+  ul.innerHTML = "";
+  for (const a of (p.advisories || [])) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="dot ' + a.level + '"></span><div><b>' + a.label +
+      "</b><span class='note'>" + a.note + "</span></div>";
+    ul.appendChild(li);
+  }
+}
+/* 比例尺狀態（含 OCR 自動辨識，MVA2017 尺寸標註比對法） */
+function updateScaleInfo() {
+  const p = state.project, el = $("scaleInfo"); if (!el) return;
+  if (!p || p.source_type !== "png") { el.textContent = ""; return; }
+  const a = p.auto_scale || {};
+  if (p.scale_source === "auto-ocr")
+    el.textContent = "比例：OCR 自動 " + p.scale_cm_per_px.toFixed(3) + " cm/px（信心 " + Math.round((a.confidence || 0) * 100) + "%）";
+  else if (p.scale_source === "manual")
+    el.textContent = "比例：手動校正 " + p.scale_cm_per_px.toFixed(3) + " cm/px";
+  else if (a.ok)
+    el.textContent = "可 OCR 自動定比例（信心 " + Math.round((a.confidence || 0) * 100) + "%），或手動校正";
+  else if (a.external_available)
+    el.textContent = "未讀到標註 → 可按「OCR 比例」以深度引擎(EasyOCR)辨識，或手動校正";
+  else
+    el.textContent = "尚未定比例（未偵測到尺寸標註 → 請手動校正）";
+}
+function renderAll() {
+  renderStatus(); renderRooms(); renderChecks(); renderDefs(); renderAdvisories();
+  updateWallInfo(); updateGridInfo(); updateScaleInfo();
+  const isPng = state.project.source_type === "png";
+  $("calBtn").style.display = isPng ? "inline-block" : "none";
+  $("autoScaleBtn").style.display = (isPng && state.project.scale_source !== "auto-ocr") ? "inline-block" : "none";
+  $("emptyMsg").style.display = "none";
+  draw();
+}
+
+/* ---------- API ---------- */
+async function api(url, body, method) {
+  const opt = body instanceof FormData
+    ? { method: "POST", body }
+    : { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(url, opt);
+  const data = await res.json();
+  if (!res.ok) throw data;
+  state.project = data;
+  renderAll();
+  return data;
+}
+
+/* ---------- 事件 ---------- */
+$("fileInput").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $("fileName").textContent = "解析中：" + f.name + "…";
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const p = await api("/api/projects", fd);
+    $("fileName").textContent = f.name + "｜已解析：" +
+      p.rooms.length + " 空間・" + p.doors.length + " 門・" + p.windows.length + " 窗・" + p.columns.length + " 柱";
+    state.img = null; state.calPts = []; state.selected = null;
+    if (p.source_type === "png") {
+      const img = new Image();
+      img.onload = () => { state.img = img; fitView(); };
+      img.src = "/api/projects/" + p.id + "/image";
+    }
+    $("gateMsg").className = ""; $("gateMsg").innerHTML = "";
+    fitView();
+  } catch (err) {
+    $("fileName").textContent = "解析失敗：" + (err.detail || "未知錯誤");
+  }
+};
+$("saveDefs").onclick = async () => {
+  const p = state.project; if (!p) return;
+  const body = {};
+  for (const k in p.definition_fields) body[k] = $("def_" + k).value;
+  await api("/api/projects/" + p.id + "/definitions", body);
+};
+$("enterDesign").onclick = async () => {
+  const p = state.project; if (!p) return;
+  const g = $("gateMsg");
+  try {
+    await api("/api/projects/" + p.id + "/enter-design", {});
+    g.className = "good";
+    g.innerHTML = "需求資料完整，已進入正式設計階段。衛浴／廚房之給排水與瓦斯位置將作為格局方案的固定約束。";
+  } catch (err) {
+    g.className = "err";
+    g.innerHTML = "<b>" + (err.detail || "無法進入設計") + "</b><ul>" +
+      (err.missing || []).map(m => "<li>" + m + "</li>").join("") + "</ul>";
+  }
+};
+$("autoScaleBtn").onclick = async () => {
+  const p = state.project; if (!p) return;
+  $("toolHint").textContent = "OCR 辨識中…（首次啟用深度引擎需數秒）";
+  try {
+    await api("/api/projects/" + p.id + "/auto-scale", {});
+    const a = state.project.auto_scale || {};
+    $("toolHint").textContent = "OCR 自動比例已套用：" + state.project.scale_cm_per_px.toFixed(3) +
+      " cm/px（引擎 " + (a.engine || "builtin") + "，依 " + (a.n_evidence || 0) + " 處標註）";
+  } catch (err) {
+    $("toolHint").textContent = "OCR 比例辨識失敗：" + (err.detail || "無尺寸標註");
+  }
+};
+$("calBtn").onclick = () => {
+  state.calMode = !state.calMode;
+  state.calPts = [];
+  $("calBox").style.display = "none";
+  cv.classList.toggle("cal", state.calMode);
+  $("toolHint").textContent = state.calMode ? "請在圖上點擊兩個已知距離的點（如門的兩端）" : "滾輪縮放・拖曳平移";
+  draw();
+};
+$("calGo").onclick = async () => {
+  const cm = parseFloat($("calCm").value);
+  const [a, b] = state.calPts;
+  if (!cm || !a || !b) return;
+  await api("/api/projects/" + state.project.id + "/calibrate",
+    { x1: a[0], y1: a[1], x2: b[0], y2: b[1], real_cm: cm });
+  state.calMode = false; state.calPts = [];
+  $("calBox").style.display = "none";
+  cv.classList.remove("cal");
+  $("toolHint").textContent = "比例已套用：" + state.project.scale_cm_per_px.toFixed(3) + " cm/px";
+};
+document.querySelectorAll("#layerBox input").forEach(cb => {
+  cb.onchange = () => { state.layers[cb.dataset.layer] = cb.checked; draw(); };
+});
+$("zin").onclick = () => zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, 1.25);
+$("zout").onclick = () => zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, 1 / 1.25);
+$("zfit").onclick = fitView;
+$("gridOn").onchange = () => { state.grid.on = $("gridOn").checked; updateGridInfo(); if (state.project) renderRooms(); draw(); };
+$("gridCm").oninput = () => {
+  const v = parseFloat($("gridCm").value);
+  if (v > 0) state.grid.cm = v;
+  updateGridInfo(); if (state.project) renderRooms(); draw();
+};
+
+function zoomAt(mx, my, f) {
+  const v = state.view;
+  const ns = Math.min(40, Math.max(0.05, v.s * f));
+  f = ns / v.s;
+  v.tx = mx - f * (mx - v.tx);
+  v.ty = my - f * (my - v.ty);
+  v.s = ns;
+  draw();
+}
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+}, { passive: false });
+cv.addEventListener("mousedown", e => {
+  const r = cv.getBoundingClientRect();
+  state.drag = { x: e.clientX - r.left, y: e.clientY - r.top, moved: false };
+});
+window.addEventListener("mousemove", e => {
+  if (!state.drag) return;
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const dx = mx - state.drag.x, dy = my - state.drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) state.drag.moved = true;
+  if (state.drag.moved && !state.calMode) {
+    state.view.tx += dx; state.view.ty += dy;
+    state.drag.x = mx; state.drag.y = my;
+    draw();
+  }
+});
+window.addEventListener("mouseup", e => {
+  if (!state.drag) return;
+  const wasClick = !state.drag.moved;
+  state.drag = null;
+  if (!wasClick || !state.project) return;
+  const r = cv.getBoundingClientRect();
+  const [wx, wy] = S2W(e.clientX - r.left, e.clientY - r.top);
+  if (state.calMode) {
+    if (state.calPts.length >= 2) state.calPts = [];
+    state.calPts.push([wx, wy]);
+    if (state.calPts.length === 2) $("calBox").style.display = "flex";
+    draw();
+    return;
+  }
+  // 點選空間
+  let hit = null;
+  for (const rm of state.project.rooms)
+    if (pointInPoly(wx, wy, rm.polygon)) { hit = rm.id; break; }
+  state.selected = hit;
+  renderRooms(); draw();
+});
+function pointInPoly(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* 載入判讀規約知識庫（要件1），產生凡例 */
+fetch("/api/knowledge").then(r => r.json())
+  .then(k => { state.knowledge = k; renderKnowledge(); })
+  .catch(() => { $("legendBody").innerHTML = '<p class="hint">知識庫載入失敗</p>'; });
+</script>
+</body>
+</html>

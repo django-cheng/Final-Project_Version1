@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 執行時上傳／產生的專案資料（非原始碼）
+/data/
+
+# 作業系統／編輯器
+.DS_Store
+Thumbs.db
+
+# EasyOCR 下載的模型快取（若置於專案內）
+.EasyOCR/
